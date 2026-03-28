@@ -1,0 +1,29 @@
+diff --git a/node_modules/@assistant-ui/store/dist/useAuiState.js b/node_modules/@assistant-ui/store/dist/useAuiState.js
+index 2bb7c74..f54b6ff 100644
+--- a/node_modules/@assistant-ui/store/dist/useAuiState.js
++++ b/node_modules/@assistant-ui/store/dist/useAuiState.js
+@@ -1,4 +1,4 @@
+-import { useSyncExternalStore, useDebugValue } from "react";
++import { useSyncExternalStore, useDebugValue, useRef } from "react";
+ import { useAui } from "./useAui.js";
+ import { getProxiedAssistantState } from "./utils/proxied-assistant-state.js";
+ /**
+@@ -19,7 +19,17 @@ import { getProxiedAssistantState } from "./utils/proxied-assistant-state.js";
+ export const useAuiState = (selector) => {
+     const aui = useAui();
+     const proxiedState = getProxiedAssistantState(aui);
+-    const slice = useSyncExternalStore(aui.subscribe, () => selector(proxiedState), () => selector(proxiedState));
++    const _lastValue = useRef();
++    const _getSnapshot = () => {
++        try {
++            const v = selector(proxiedState);
++            _lastValue.current = v;
++            return v;
++        } catch {
++            return _lastValue.current;
++        }
++    };
++    const slice = useSyncExternalStore(aui.subscribe, _getSnapshot, _getSnapshot);
+     if (slice === proxiedState) {
+         throw new Error("You tried to return the entire AssistantState. This is not supported due to technical limitations.");
+     }
